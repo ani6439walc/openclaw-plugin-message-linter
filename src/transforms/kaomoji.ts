@@ -1,9 +1,11 @@
-import { isLikelyKaomojiToken, KAOMOJI_TOKEN_RE } from "../utils/kaomoji.js";
+import { isLikelyKaomojiToken } from "../utils/kaomoji.js";
 
 const KAOMOJI_ACCENT_RE = /[`´ˋˊ]/g;
+// This pass sees masked text, where placeholder markers delimit tokens.
+const TOKEN_RE = /[^\s，。！？；：,.!?\uE000\uE001]+/gu;
 
 export function sanitizeTokens(text: string): string {
-  return text.replace(KAOMOJI_TOKEN_RE, (token) => {
+  return text.replace(TOKEN_RE, (token) => {
     if (!token.includes("`") && !token.includes("´")) return token;
 
     const stripped = token.replace(KAOMOJI_ACCENT_RE, "");

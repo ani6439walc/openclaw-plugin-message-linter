@@ -404,6 +404,18 @@ describe("message-linter feature toggles", () => {
     expect(output).toBe(input);
   });
 
+  it.each([
+    ["U+E000", "\uE000"],
+    ["U+E001", "\uE001"],
+  ])("preserves inline code after a literal %s", async (_codePoint, marker) => {
+    const input = `Identifier${marker}σ\`π\`σ`;
+    const output = await lintMessageContent(input, undefined, {
+      zhtw: false,
+      kaomoji: true,
+    });
+    expect(output).toBe(input);
+  });
+
   it("sanitizes kaomoji before a later inline code span without cross-matching backticks", async () => {
     const input =
       "主人，這題真的是在考架構師的基建基本功呢！(๑´ㅂ`๑)\nUse `console.log`";
