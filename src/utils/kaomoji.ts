@@ -1,5 +1,11 @@
 const CJK_RE = /[\u3400-\u9fff\uac00-\ud7af\u3000-\u303f\uff00-\uffef]/u;
-const TOKEN_SEPARATOR_RE = /[\s，。！？；：,.!?]/u;
+// Code placeholder markers separate adjacent text from the masked code.
+const TOKEN_SEPARATOR_CHARS = "\\s，。！？；：,.!?\uE000\uE001";
+const TOKEN_SEPARATOR_RE = new RegExp(`[${TOKEN_SEPARATOR_CHARS}]`, "u");
+export const KAOMOJI_TOKEN_RE = new RegExp(
+  `[^${TOKEN_SEPARATOR_CHARS}]+`,
+  "gu",
+);
 const FACE_WRAPPER_RE = /[()（）\[\]{}「」『』【】]/u;
 const ASCII_CODEISH_RE = /[A-Za-z0-9_$\.\[\]<>!=+\-*/%&|^~:?]/;
 const LETTER_OR_NUMBER_RE = /[\p{L}\p{N}]/u;

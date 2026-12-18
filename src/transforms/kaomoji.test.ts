@@ -50,6 +50,12 @@ describe("message-linter kaomoji backtick sanitization", () => {
     expect(output).toBe("比較式 `x<=y` 先保留原樣");
   });
 
+  it("treats both code placeholder markers as kaomoji token boundaries", () => {
+    const placeholder = "\uE000CODE_0\n\uE001";
+    const input = `(ab\`${placeholder}ab\` (ʘ\`ʘ)`;
+    expect(sanitizeTokens(input)).toBe(`(ab\`${placeholder}ab\` (ʘˋʘ)`);
+  });
+
   it("does not sanitize CJK-only inline code tokens", () => {
     const input = "請查看 `記憶體` 獲取資訊，以及 `中文內容`";
     const output = sanitizeTokens(input);

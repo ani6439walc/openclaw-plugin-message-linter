@@ -395,6 +395,15 @@ describe("message-linter feature toggles", () => {
     expect(output).toBe("Use `console.log` and (ˋ・ω・ˊ)");
   });
 
+  it("preserves a literal backtick after masked multiline inline code", async () => {
+    const input = "Use `line1\nline2`ab`";
+    const output = await lintMessageContent(input, undefined, {
+      zhtw: false,
+      kaomoji: true,
+    });
+    expect(output).toBe(input);
+  });
+
   it("sanitizes kaomoji before a later inline code span without cross-matching backticks", async () => {
     const input =
       "主人，這題真的是在考架構師的基建基本功呢！(๑´ㅂ`๑)\nUse `console.log`";
