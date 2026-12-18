@@ -2,9 +2,9 @@
   "name": "message-linter",
   "displayName": "MessageLinter",
   "description": "A robust message formatting and sanitization plugin for the OpenClaw platform, ensuring consistent, readable, and aesthetically pleasing message presentation.",
-  "version": "2026.10.2",
+  "version": "2026.12.12",
   "type": "module",
-  "packageManager": "pnpm@12.8.1",
+  "packageManager": "pnpm@12.15.0",
   "license": "MIT",
   "author": "Ani <ani6439walc@gmail.com>",
   "contributors": [
@@ -37,12 +37,12 @@
       "./dist/index.js"
     ],
     "compat": {
-      "pluginApi": ">=2026.10.2",
-      "minGatewayVersion": "2026.10.2"
+      "pluginApi": ">=2026.12.12",
+      "minGatewayVersion": "2026.12.12"
     },
     "build": {
-      "openclawVersion": "2026.10.2",
-      "pluginSdkVersion": "2026.10.2"
+      "openclawVersion": "2026.12.12",
+      "pluginSdkVersion": "2026.12.12"
     }
   },
   "scripts": {
@@ -56,11 +56,12 @@
     "zod": "4.6.7"
   },
   "peerDependencies": {
-    "openclaw": "2026.10.2"
+    "openclaw": "2026.12.12"
   },
   "devDependencies": {
-    "typescript": "7.0.2",
-    "vitest": "5.0.4",
-    "prettier": "3.9.10"
+    "openclaw": "2026.12.12",
+    "prettier": "3.10.3",
+    "typescript": "7.1.2",
+    "vitest": "5.0.5"
   }
 }

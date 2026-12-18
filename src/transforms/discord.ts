@@ -1,3 +1,5 @@
+import { maskMarkdownCode } from "../utils/mask.js";
+
 const MARKDOWN_LINK_RE =
   /\[([^\]]+)\]\((<[^>]+>|https?:\/\/(?:[^)\s()]|\((?:[^)]*)\)|\s)+)\)/g;
 
@@ -194,5 +196,6 @@ export function wrapBoldWithBackticks(text: string): string {
 }
 
 export function formatBlockquotes(text: string): string {
-  return text.replace(/^>(?![ \t])/gm, "> ");
+  const codeMask = maskMarkdownCode(text);
+  return codeMask.restore(codeMask.maskedText.replace(/^>(?![> \t])/gm, "> "));
 }

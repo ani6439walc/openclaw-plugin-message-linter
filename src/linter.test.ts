@@ -468,9 +468,18 @@ describe("message-linter feature toggles", () => {
   });
 
   it("fixes blockquote continuation lines for Discord", async () => {
-    const input = "> line 1\n>\n> line 2";
+    const input = "> Hi\n>\n> Next";
     const output = await lintMessageContent(input, async (text) => text);
-    expect(output).toBe("> line 1\n> \n> line 2");
+    expect(output).toBe("> Hi\n> \n> Next");
+  });
+
+  it("preserves nested quotes and fenced code while formatting blockquotes", async () => {
+    const fence = "```text\n>\n>literal\n```";
+    const input = `> Outer\n>> Inner\n\n${fence}\n>after`;
+
+    expect(await lintMessageContent(input)).toBe(
+      `> Outer\n>> Inner\n\n${fence}\n> after`,
+    );
   });
 
   it("does not fix blockquotes when blockQuotes feature is disabled", async () => {

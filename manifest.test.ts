@@ -21,9 +21,26 @@ const zhtwObjectSchema = featureProperties.zhtw.anyOf.find(
 describe("message-linter manifest", () => {
   it("has the correct basic structure", () => {
     expect(manifest.id).toBe("message-linter");
+    expect(manifest.activation.onStartup).toBe(true);
     expect(manifest.description).toBe(plugin.description);
     expect(manifest.description).toContain("Markdown");
     expect(manifest.description).toContain("Taiwan Traditional Chinese");
+  });
+
+  it("keeps the OpenClaw package pins and compatibility metadata aligned", () => {
+    const version = packageJson.peerDependencies.openclaw;
+
+    expect(packageJson.devDependencies.openclaw).toBe(version);
+    expect(packageJson.version).toBe(version);
+    expect(packageJson.openclaw.compat).toEqual({
+      pluginApi: `>=${version}`,
+      minGatewayVersion: version,
+    });
+    expect(packageJson.openclaw.build).toEqual({
+      openclawVersion: version,
+      pluginSdkVersion: version,
+    });
+    expect(packageJson.openclaw.extensions).toEqual(["./dist/index.js"]);
   });
 
   it("keeps feature defaults aligned with DEFAULT_FEATURES", () => {
