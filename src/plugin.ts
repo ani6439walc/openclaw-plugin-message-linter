@@ -1,11 +1,12 @@
-import { type OpenClawPluginApi } from "../api.js";
+import type { OpenClawPluginApi } from "openclaw/plugin-sdk/plugin-entry";
 import { resolveConfig } from "./config.js";
-import { createHookHandlers } from "./hooks.js";
+import { registerMessageLinterHooks } from "./hooks.js";
 
 export function registerMessageLinterPlugin(api: OpenClawPluginApi): void {
-  const config = resolveConfig(api.pluginConfig ?? {});
-  const handlers = createHookHandlers(config.features);
+  if (api.registrationMode !== "full") {
+    return;
+  }
 
-  api.on("before_tool_call", handlers.onBeforeToolCall);
-  api.on("message_sending", handlers.onMessageSending);
+  const { features } = resolveConfig(api.pluginConfig ?? {});
+  registerMessageLinterHooks(api, features);
 }

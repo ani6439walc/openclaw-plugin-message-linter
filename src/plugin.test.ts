@@ -1,34 +1,65 @@
-import { describe, expect, it } from "vitest";
+import type { OpenClawPluginApi } from "openclaw/plugin-sdk/plugin-entry";
+import { describe, expect, it, vi } from "vitest";
 import { registerMessageLinterPlugin } from "./plugin.js";
 
-type Handler = (event: any, ctx: any) => Promise<any>;
-
 function createApiMock(pluginConfig?: Record<string, unknown>) {
-  const handlers = new Map<string, Handler>();
-  const api = {
-    on(name: string, handler: Handler) {
-      handlers.set(name, handler);
-    },
-    pluginConfig,
-  } as any;
+  const hooks = new Map<string, unknown>();
+  const on: OpenClawPluginApi["on"] = (name, handler) => {
+    hooks.set(name, handler);
+  };
+  const logger = {
+    debug: vi.fn(),
+    info: vi.fn(),
+    warn: vi.fn(),
+    error: vi.fn(),
+  };
+  const api = { registrationMode: "full", on, logger, pluginConfig } as const;
 
-  registerMessageLinterPlugin(api);
+  registerMessageLinterPlugin(api as OpenClawPluginApi);
 
-  async function emit(name: string, event: any, ctx: any) {
-    const handler = handlers.get(name);
-    if (!handler) throw new Error(`Handler not found: ${name}`);
-    return handler(event, ctx);
-  }
-
-  return { emit };
+  return {
+    hooks,
+    beforeToolCall: hooks.get("before_tool_call") as Parameters<
+      typeof on<"before_tool_call">
+    >[1],
+  };
 }
 
 describe("message-linter plugin hooks", () => {
-  it("formats message tool send action during before_tool_call (zhtw enabled)", async () => {
-    const { emit } = createApiMock({ features: { zhtw: true } });
+  it("registers exactly the two outgoing hooks in full mode", () => {
+    const { hooks } = createApiMock();
 
-    const result = await emit(
-      "before_tool_call",
+    expect([...hooks.keys()]).toEqual(["before_tool_call", "message_sending"]);
+  });
+
+  const nonFullModes = [
+    "discovery",
+    "tool-discovery",
+    "setup-only",
+    "setup-runtime",
+    "cli-metadata",
+    "memory-backend",
+  ] satisfies OpenClawPluginApi["registrationMode"][];
+
+  it.each(nonFullModes)("skips runtime registration in %s mode", (mode) => {
+    const on = vi.fn<OpenClawPluginApi["on"]>();
+    const api = {
+      registrationMode: mode,
+      on,
+      get pluginConfig() {
+        throw new Error("Non-runtime registration accessed plugin config");
+      },
+    };
+
+    registerMessageLinterPlugin(api as OpenClawPluginApi);
+
+    expect(on).not.toHaveBeenCalled();
+  });
+
+  it("formats message tool send action during before_tool_call (zhtw enabled)", async () => {
+    const { beforeToolCall } = createApiMock({ features: { zhtw: true } });
+
+    const result = await beforeToolCall(
       {
         toolName: "message",
         params: {
@@ -38,21 +69,24 @@ describe("message-linter plugin hooks", () => {
             "[https://example.com](https://example.com) 中国软件和视频。",
         },
       },
-      { channelId: "discord", sessionKey: "agent:main:discord:direct:1" },
+      {
+        toolName: "message",
+        channelId: "discord",
+        sessionKey: "agent:main:discord:direct:1",
+      },
     );
 
     expect(result).toBeDefined();
-    expect(result.params.message).toBe(
+    expect(result?.params?.message).toBe(
       "[example.com](<https://example.com>) 中國軟體和視頻。",
     );
-    expect(result.params.target).toBe("1391660338470060055");
+    expect(result?.params?.target).toBe("1391660338470060055");
   });
 
   it("formats message tool send action during before_tool_call (defaults, zhtw off)", async () => {
-    const { emit } = createApiMock();
+    const { beforeToolCall } = createApiMock();
 
-    const result = await emit(
-      "before_tool_call",
+    const result = await beforeToolCall(
       {
         toolName: "message",
         params: {
@@ -62,21 +96,24 @@ describe("message-linter plugin hooks", () => {
             "[https://example.com](https://example.com) 中国软件和视频。",
         },
       },
-      { channelId: "discord", sessionKey: "agent:main:discord:direct:1" },
+      {
+        toolName: "message",
+        channelId: "discord",
+        sessionKey: "agent:main:discord:direct:1",
+      },
     );
 
     expect(result).toBeDefined();
-    expect(result.params.message).toBe(
+    expect(result?.params?.message).toBe(
       "[example.com](<https://example.com>) 中国软件和视频。",
     );
-    expect(result.params.target).toBe("1391660338470060055");
+    expect(result?.params?.target).toBe("1391660338470060055");
   });
 
   it("does not format message tool actions other than send during before_tool_call", async () => {
-    const { emit } = createApiMock();
+    const { beforeToolCall } = createApiMock();
 
-    const result = await emit(
-      "before_tool_call",
+    const result = await beforeToolCall(
       {
         toolName: "message",
         params: {
@@ -85,7 +122,11 @@ describe("message-linter plugin hooks", () => {
           message: "中国软件和视频。",
         },
       },
-      { channelId: "discord", sessionKey: "agent:main:discord:direct:1" },
+      {
+        toolName: "message",
+        channelId: "discord",
+        sessionKey: "agent:main:discord:direct:1",
+      },
     );
 
     expect(result).toBeUndefined();

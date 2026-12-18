@@ -17,7 +17,7 @@ OpenClaw loads the plugin from `./dist/index.js` as declared in `package.json`.
 - Runtime/package format: TypeScript + ESM.
 - Package manager: `pnpm@12.15.0`.
 - Test runner: Vitest.
-- Build: run `tsc` to emit compiled output in `dist/`.
+- Build uses `tsc` to emit compiled output into a clean `dist/`.
 - Formatting: Prettier.
 - Runtime dependency: `zod`.
 - SDK development and peer dependency: `openclaw@2026.12.12`.
@@ -29,9 +29,9 @@ Do not switch package managers. Use `pnpm` for install, test, build, and formatt
 Run these from the repository root:
 
 ```bash
-pnpm install
+pnpm install --frozen-lockfile
 pnpm run typecheck
-pnpm test
+pnpm run test --maxWorkers=1 --no-file-parallelism
 pnpm run build
 pnpm run format
 ```
@@ -45,15 +45,18 @@ pnpm exec prettier --check AGENTS.md README.md
 Before handing off code changes, run the full verification set:
 
 ```bash
+pnpm exec prettier --check '**/*.md' '**/*.json' '**/*.ts' '**/*.mjs'
 pnpm run typecheck
-pnpm test
+pnpm run test --maxWorkers=1 --no-file-parallelism
 pnpm run build
+pnpm pack --dry-run
 ```
+
+`.github/workflows/ci.yml` runs the frozen install, formatting check, typecheck, serial tests, and build for pull requests to `main` and pushes to `main`.
 
 ## Repository Map
 
 - `index.ts` — OpenClaw plugin entry definition and public exports.
-- `api.ts` — OpenClaw plugin SDK re-exports and subsystem logger setup.
 - `src/plugin.ts` — registers OpenClaw hooks.
 - `src/hooks.ts` — hook handlers for `before_tool_call` and `message_sending`.
 - `src/config.ts` — feature flag types, defaults, and tolerant Zod config parsing.
@@ -78,23 +81,13 @@ pnpm run build
 
 ## Runtime Flow
 
-`index.ts` defines the OpenClaw plugin:
+`index.ts` imports `definePluginEntry` directly from `openclaw/plugin-sdk/plugin-entry`. The entry delegates to `registerMessageLinterPlugin()`, which checks `api.registrationMode === "full"` before reading plugin config and registering the two runtime hooks. OpenClaw starts the enabled plugin through `activation.onStartup` in `openclaw.plugin.json`. The manifest's `configSchema` describes the existing user options. This plugin registers hooks through `api.on` and owns no manifest-declared tools or providers.
 
-1. `definePluginEntry()` creates plugin metadata.
-2. `registerMessageLinterPlugin()` is called by OpenClaw.
-3. `registerMessageLinterPlugin()` resolves config and creates hook handlers.
-4. The plugin registers:
-   - `before_tool_call`
-   - `message_sending`
+`src/hooks.ts` uses `OpenClawPluginApi` from the same SDK subpath. Each `api.on` hook name determines the SDK event, context, and result types. Use `api.logger.debug?.()` for diagnostic logging.
 
-`before_tool_call` only mutates message tool calls when:
-
-- `event.toolName === "message"`
-- `event.params` is a non-array object
-- `params.action === "send"`
-- `params.message` is a string
-
-`message_sending` only handles events whose `content` is a string.
+- `before_tool_call` accepts the `message` tool with a non-array params object, `action === "send"`, and a string `message`. It returns `{ params }` with the original parameters and a formatted `message` when the text changes.
+- `message_sending` formats a string `event.content` and returns `{ content }` when the text changes. OpenClaw keeps the event's delivery fields, including `to`, `replyToId`, `threadId`, and `metadata`.
+- Both hooks return `undefined` for unchanged text.
 
 ## Linter Pipeline
 
@@ -163,7 +156,7 @@ Keep `openclaw.plugin.json`, README configuration examples, and `DEFAULT_FEATURE
 - For plugin hook behavior, update `src/hooks.test.ts` or `src/plugin.test.ts`.
 - For manifest/schema drift, update `manifest.test.ts` and `src/config.test.ts`.
 
-Run targeted tests during development, then run the full suite before handoff.
+The full Vitest suite covers 301 tests across 17 files. Run targeted tests during development, then run the full suite before handoff. For SDK boundary changes, load the compiled entry with the pinned OpenClaw loader in isolated state, verify both registered hooks, and exercise their return values.
 
 ## High-Risk Areas
 
@@ -264,5 +257,4 @@ Before handoff, report:
 ## Known Current Hygiene Notes
 
 - `pnpm audit` may report vulnerabilities through the `openclaw` dependency chain. Prefer upgrading OpenClaw/plugin SDK when compatible instead of forcing transitive overrides in this plugin.
-- `pnpm run build` runs `tsc` without cleaning `dist/`. Renamed or deleted source files can leave stale publish artifacts in a reused checkout.
-- `tsconfig.json` includes only `api.ts`, `index.ts`, and `src/**/*.ts`, and excludes tests, `dist/`, and `node_modules/`. Keep the package dry-run aligned if these boundaries change.
+- `tsconfig.json` includes only `index.ts` and `src/**/*.ts`, and excludes tests, `dist/`, and `node_modules/`. Keep the package dry-run aligned if these boundaries change.
