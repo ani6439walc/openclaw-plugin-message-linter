@@ -17,7 +17,7 @@ OpenClaw loads the plugin from `./dist/index.js` as declared in `package.json`.
 - Runtime/package format: TypeScript + ESM.
 - Package manager: `pnpm@12.15.0`.
 - Test runner: Vitest.
-- Build: clean `dist`, then run `tsc`.
+- Build: run `tsc` to emit compiled output in `dist/`.
 - Formatting: Prettier.
 - Runtime dependency: `zod`.
 - SDK development and peer dependency: `openclaw@2026.12.12`.
@@ -264,5 +264,5 @@ Before handoff, report:
 ## Known Current Hygiene Notes
 
 - `pnpm audit` may report vulnerabilities through the `openclaw` dependency chain. Prefer upgrading OpenClaw/plugin SDK when compatible instead of forcing transitive overrides in this plugin.
-- `pnpm run build` intentionally removes `dist/` before compiling so renamed or deleted sources cannot leave stale publish artifacts.
+- `pnpm run build` runs `tsc` without cleaning `dist/`. Renamed or deleted source files can leave stale publish artifacts in a reused checkout.
 - `tsconfig.json` includes only `api.ts`, `index.ts`, and `src/**/*.ts`, and excludes tests, `dist/`, and `node_modules/`. Keep the package dry-run aligned if these boundaries change.

@@ -245,6 +245,11 @@ describe("message-linter discord formatters (formatBlockquotes)", () => {
     expect(formatBlockquotes(input)).toBe(`> before\n${fence}\n> after`);
   });
 
+  it("only formats original line starts after multiline inline code", () => {
+    const input = "`line1\nline2`>literal\n>outside";
+    expect(formatBlockquotes(input)).toBe("`line1\nline2`>literal\n> outside");
+  });
+
   it("does not touch > inside regular text", () => {
     const input = "5 > 3 and 2 < 4";
     const output = formatBlockquotes(input);

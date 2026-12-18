@@ -482,6 +482,22 @@ describe("message-linter feature toggles", () => {
     );
   });
 
+  it("formats blank quote lines between unmatched backticks around a fence", async () => {
+    const fence = "```text\n>\n```";
+    const input = `Before \`\n${fence}\n> Hi\n>\n> Next\nAfter \``;
+
+    expect(await lintMessageContent(input)).toBe(
+      `Before \`\n${fence}\n> Hi\n> \n> Next\nAfter \``,
+    );
+  });
+
+  it("keeps a quote marker after multiline inline code on its original line", async () => {
+    const input = "Code `line1\nline2`>literal\n>outside";
+    expect(await lintMessageContent(input)).toBe(
+      "Code `line1\nline2`>literal\n> outside",
+    );
+  });
+
   it("does not fix blockquotes when blockQuotes feature is disabled", async () => {
     const input = "> line 1\n>\n> line 2";
     const output = await lintMessageContent(input, async (text) => text, {

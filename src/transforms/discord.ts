@@ -195,7 +195,11 @@ export function wrapBoldWithBackticks(text: string): string {
   );
 }
 
+export function normalizeBlockquoteSpacing(text: string): string {
+  return text.replace(/^>(?![> \t])/gm, "> ");
+}
+
 export function formatBlockquotes(text: string): string {
   const codeMask = maskMarkdownCode(text);
-  return codeMask.restore(codeMask.maskedText.replace(/^>(?![> \t])/gm, "> "));
+  return codeMask.restore(normalizeBlockquoteSpacing(codeMask.maskedText));
 }

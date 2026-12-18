@@ -31,18 +31,15 @@ function createMask(
   };
 }
 
-function createMaskEntry(
-  index: number,
-  segment: string,
-  preserveLines = false,
-): MaskEntry {
-  const marker = `${CODE_PLACEHOLDER_PREFIX}${index}\uE001`;
-  return {
-    placeholder: preserveLines
-      ? `${marker}${countLineBreaks(segment)}`
-      : marker,
-    segment,
-  };
+function createMaskEntry(index: number, segment: string): MaskEntry {
+  const marker = `${CODE_PLACEHOLDER_PREFIX}${index}`;
+  const lineBreaks = countLineBreaks(segment);
+  // Keep the placeholder on the final line when the code ends mid-line.
+  const placeholder =
+    segment.endsWith("\n") || segment.endsWith("\r")
+      ? `${marker}\uE001${lineBreaks}`
+      : `${marker}${lineBreaks}\uE001`;
+  return { placeholder, segment };
 }
 
 function countBackticks(text: string, index: number): number {
@@ -193,7 +190,6 @@ export function maskMarkdownCode(text: string): MarkdownCodeMask {
       const entry = createMaskEntry(
         entries.length,
         text.slice(cursor, fenceEnd),
-        true,
       );
       entries.push(entry);
       maskedText += entry.placeholder;
@@ -217,7 +213,6 @@ export function maskMarkdownCode(text: string): MarkdownCodeMask {
     const entry = createMaskEntry(
       entries.length,
       text.slice(cursor, inlineEnd),
-      true,
     );
     entries.push(entry);
     maskedText += entry.placeholder;

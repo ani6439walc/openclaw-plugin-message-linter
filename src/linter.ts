@@ -8,7 +8,7 @@ import {
   formatLinks,
   replaceSeparators,
   normalizeMarkdownHeadings,
-  formatBlockquotes,
+  normalizeBlockquoteSpacing,
   stripInlineCodeInMarkdownTables,
   wrapBoldWithBackticks,
 } from "./transforms/discord.js";
@@ -83,7 +83,7 @@ export async function lintMessageContent(
   }
 
   if (discord.blockQuotes) {
-    processed = formatBlockquotes(processed);
+    processed = normalizeBlockquoteSpacing(processed);
   }
 
   return codeMask.restore(processed);
