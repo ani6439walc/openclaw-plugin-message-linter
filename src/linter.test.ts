@@ -416,6 +416,36 @@ describe("message-linter feature toggles", () => {
     expect(output).toBe(input);
   });
 
+  it.each([
+    ["U+E000", "\uE000"],
+    ["U+E001", "\uE001"],
+  ])("preserves code backticks immediately after %s", async (_, marker) => {
+    for (const code of ["(a)", "foo", "code"]) {
+      const input = `${marker}\`${code}\``;
+      expect(await lintMessageContent(input)).toBe(input);
+    }
+  });
+
+  it("preserves literal code marker strings alongside real inline code", async () => {
+    const input = "Literal \uE000CODE_0\uE001 then `value`.";
+    expect(await lintMessageContent(input)).toBe(input);
+  });
+
+  it("preserves literal marker strings formed during link label normalization", async () => {
+    const input = "[\uE000CODE_😀0\uE001](https://example.test) and `value`";
+    expect(await lintMessageContent(input)).toBe(
+      "[\uE000CODE_0\uE001](<https://example.test>) and `value`",
+    );
+  });
+
+  it("preserves multiline inline code while formatting surrounding Markdown", async () => {
+    const code = "`first\nsecond`";
+    const input = `#### ${code}\n\n[label ${code}](https://example.test)\n---${code}`;
+    expect(await lintMessageContent(input)).toBe(
+      `# ${code}\n\n[label ${code}](<https://example.test>)\n---${code}`,
+    );
+  });
+
   it("sanitizes kaomoji before a later inline code span without cross-matching backticks", async () => {
     const input =
       "主人，這題真的是在考架構師的基建基本功呢！(๑´ㅂ`๑)\nUse `console.log`";

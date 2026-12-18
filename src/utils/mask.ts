@@ -5,9 +5,17 @@ import {
   isLikelyKaomojiToken,
 } from "./kaomoji.js";
 
-const CODE_PLACEHOLDER_PREFIX = "\uE000CODE_";
+const CODE_PLACEHOLDER_START = "\uE000";
+const CODE_PLACEHOLDER_END = "\uE001";
+const CODE_PLACEHOLDER_PREFIX = `${CODE_PLACEHOLDER_START}CODE_`;
+export const CODE_PLACEHOLDER_RE = new RegExp(
+  `${CODE_PLACEHOLDER_PREFIX}\\d+${CODE_PLACEHOLDER_END}`,
+  "gu",
+);
+const LITERAL_MARKER_RANGE_RE = /\uE000[^\uE000\uE001]*\uE001/gu;
 
 type MaskEntry = {
+  marker: string;
   placeholder: string;
   segment: string;
 };
@@ -22,6 +30,7 @@ function createMask(
 ): MarkdownCodeMask {
   return {
     maskedText,
+    markers: new Set(entries.map((entry) => entry.marker)),
     restore(input: string) {
       return entries.reduce(
         (output, entry) => output.split(entry.placeholder).join(entry.segment),
@@ -29,17 +38,6 @@ function createMask(
       );
     },
   };
-}
-
-function createMaskEntry(index: number, segment: string): MaskEntry {
-  const marker = `${CODE_PLACEHOLDER_PREFIX}${index}`;
-  const lineBreaks = countLineBreaks(segment);
-  // Keep the placeholder on the final line when the code ends mid-line.
-  const placeholder =
-    segment.endsWith("\n") || segment.endsWith("\r")
-      ? `${marker}\uE001${lineBreaks}`
-      : `${marker}${lineBreaks}\uE001`;
-  return { placeholder, segment };
 }
 
 function countBackticks(text: string, index: number): number {
@@ -138,6 +136,14 @@ function isLikelyKaomojiOpener(
   backtickCount: number,
 ): boolean {
   if (backtickCount !== 1) return false;
+  // Treat a backtick next to a literal mask delimiter as a possible code opener.
+  const preceding = text[index - 1];
+  if (
+    preceding === CODE_PLACEHOLDER_START ||
+    preceding === CODE_PLACEHOLDER_END
+  ) {
+    return false;
+  }
   const { start, end } = extractTokenBounds(text, index);
   if (index <= start || index >= end - 1) return false;
   return isLikelyKaomojiToken(extractTokenAround(text, index));
@@ -171,10 +177,44 @@ function findInlineCodeEnd(
   return -1;
 }
 
-export function maskMarkdownCode(text: string): MarkdownCodeMask {
+export function maskMarkdownCode(
+  text: string,
+  {
+    preserveInlineLineBreaks = true,
+  }: { preserveInlineLineBreaks?: boolean } = {},
+): MarkdownCodeMask {
   const entries: MaskEntry[] = [];
+  // Reserve indices from literal marker-like text, even if formatting removes
+  // characters such as an emoji from a link label.
+  const reservedIndices = new Set(
+    Array.from(text.matchAll(LITERAL_MARKER_RANGE_RE), ([literal]) =>
+      literal.replace(/\D/g, ""),
+    ),
+  );
+  let nextIndex = 0;
   let maskedText = "";
   let cursor = 0;
+
+  function maskSegment(segment: string): string {
+    let index: string;
+    do {
+      index = String(nextIndex);
+      nextIndex += 1;
+    } while (reservedIndices.has(index));
+
+    const marker = `${CODE_PLACEHOLDER_PREFIX}${index}${CODE_PLACEHOLDER_END}`;
+    const endsWithLineBreak = segment.endsWith("\n") || segment.endsWith("\r");
+    const lineBreaks =
+      preserveInlineLineBreaks || endsWithLineBreak
+        ? countLineBreaks(segment)
+        : "";
+    // Keep the complete marker on the final line when code ends mid-line.
+    const placeholder = endsWithLineBreak
+      ? `${marker}${lineBreaks}`
+      : `${lineBreaks}${marker}`;
+    entries.push({ marker, placeholder, segment });
+    return placeholder;
+  }
 
   while (cursor < text.length) {
     if (text[cursor] !== "`") {
@@ -187,12 +227,7 @@ export function maskMarkdownCode(text: string): MarkdownCodeMask {
 
     if (isFenceOpenerAt(text, cursor, backtickCount)) {
       const fenceEnd = findFenceEnd(text, cursor, backtickCount);
-      const entry = createMaskEntry(
-        entries.length,
-        text.slice(cursor, fenceEnd),
-      );
-      entries.push(entry);
-      maskedText += entry.placeholder;
+      maskedText += maskSegment(text.slice(cursor, fenceEnd));
       cursor = fenceEnd;
       continue;
     }
@@ -210,12 +245,7 @@ export function maskMarkdownCode(text: string): MarkdownCodeMask {
       continue;
     }
 
-    const entry = createMaskEntry(
-      entries.length,
-      text.slice(cursor, inlineEnd),
-    );
-    entries.push(entry);
-    maskedText += entry.placeholder;
+    maskedText += maskSegment(text.slice(cursor, inlineEnd));
     cursor = inlineEnd;
   }
 

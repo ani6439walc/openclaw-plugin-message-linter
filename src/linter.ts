@@ -64,7 +64,10 @@ export async function lintMessageContent(
     processed = wrapBoldWithBackticks(processed);
   }
 
-  const codeMask = maskMarkdownCode(processed);
+  // Code's internal line breaks must stay out of the Markdown formatters.
+  const codeMask = maskMarkdownCode(processed, {
+    preserveInlineLineBreaks: false,
+  });
   processed = codeMask.maskedText;
 
   if (discord.links) {
@@ -75,7 +78,7 @@ export async function lintMessageContent(
     processed = replaceSeparators(processed);
   }
   if (cfg.kaomoji) {
-    processed = sanitizeTokens(processed);
+    processed = sanitizeTokens(processed, codeMask.markers);
   }
 
   if (discord.headings) {
