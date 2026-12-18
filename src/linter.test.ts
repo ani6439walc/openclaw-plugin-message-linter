@@ -395,6 +395,57 @@ describe("message-linter feature toggles", () => {
     expect(output).toBe("Use `console.log` and (ˋ・ω・ˊ)");
   });
 
+  it("preserves a literal backtick after masked multiline inline code", async () => {
+    const input = "Use `line1\nline2`ab`";
+    const output = await lintMessageContent(input, undefined, {
+      zhtw: false,
+      kaomoji: true,
+    });
+    expect(output).toBe(input);
+  });
+
+  it.each([
+    ["U+E000", "\uE000"],
+    ["U+E001", "\uE001"],
+  ])("preserves inline code after a literal %s", async (_codePoint, marker) => {
+    const input = `Identifier${marker}σ\`π\`σ`;
+    const output = await lintMessageContent(input, undefined, {
+      zhtw: false,
+      kaomoji: true,
+    });
+    expect(output).toBe(input);
+  });
+
+  it.each([
+    ["U+E000", "\uE000"],
+    ["U+E001", "\uE001"],
+  ])("preserves code backticks immediately after %s", async (_, marker) => {
+    for (const code of ["(a)", "foo", "code"]) {
+      const input = `${marker}\`${code}\``;
+      expect(await lintMessageContent(input)).toBe(input);
+    }
+  });
+
+  it("preserves literal code marker strings alongside real inline code", async () => {
+    const input = "Literal \uE000CODE_0\uE001 then `value`.";
+    expect(await lintMessageContent(input)).toBe(input);
+  });
+
+  it("preserves literal marker strings formed during link label normalization", async () => {
+    const input = "[\uE000CODE_😀0\uE001](https://example.test) and `value`";
+    expect(await lintMessageContent(input)).toBe(
+      "[\uE000CODE_0\uE001](<https://example.test>) and `value`",
+    );
+  });
+
+  it("preserves multiline inline code while formatting surrounding Markdown", async () => {
+    const code = "`first\nsecond`";
+    const input = `#### ${code}\n\n[label ${code}](https://example.test)\n---${code}`;
+    expect(await lintMessageContent(input)).toBe(
+      `# ${code}\n\n[label ${code}](<https://example.test>)\n---${code}`,
+    );
+  });
+
   it("sanitizes kaomoji before a later inline code span without cross-matching backticks", async () => {
     const input =
       "主人，這題真的是在考架構師的基建基本功呢！(๑´ㅂ`๑)\nUse `console.log`";
@@ -468,9 +519,34 @@ describe("message-linter feature toggles", () => {
   });
 
   it("fixes blockquote continuation lines for Discord", async () => {
-    const input = "> line 1\n>\n> line 2";
+    const input = "> Hi\n>\n> Next";
     const output = await lintMessageContent(input, async (text) => text);
-    expect(output).toBe("> line 1\n> \n> line 2");
+    expect(output).toBe("> Hi\n> \n> Next");
+  });
+
+  it("preserves nested quotes and fenced code while formatting blockquotes", async () => {
+    const fence = "```text\n>\n>literal\n```";
+    const input = `> Outer\n>> Inner\n\n${fence}\n>after`;
+
+    expect(await lintMessageContent(input)).toBe(
+      `> Outer\n>> Inner\n\n${fence}\n> after`,
+    );
+  });
+
+  it("formats blank quote lines between unmatched backticks around a fence", async () => {
+    const fence = "```text\n>\n```";
+    const input = `Before \`\n${fence}\n> Hi\n>\n> Next\nAfter \``;
+
+    expect(await lintMessageContent(input)).toBe(
+      `Before \`\n${fence}\n> Hi\n> \n> Next\nAfter \``,
+    );
+  });
+
+  it("keeps a quote marker after multiline inline code on its original line", async () => {
+    const input = "Code `line1\nline2`>literal\n>outside";
+    expect(await lintMessageContent(input)).toBe(
+      "Code `line1\nline2`>literal\n> outside",
+    );
   });
 
   it("does not fix blockquotes when blockQuotes feature is disabled", async () => {

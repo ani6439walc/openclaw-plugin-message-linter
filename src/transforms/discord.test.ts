@@ -216,9 +216,9 @@ describe("message-linter discord formatters (normalizeMarkdownHeadings)", () => 
 
 describe("message-linter discord formatters (formatBlockquotes)", () => {
   it("adds space after bare > on empty continuation lines", () => {
-    const input = "> line 1\n>\n> line 2";
+    const input = "> Hi\n>\n> Next";
     const output = formatBlockquotes(input);
-    expect(output).toBe("> line 1\n> \n> line 2");
+    expect(output).toBe("> Hi\n> \n> Next");
   });
 
   it("adds space after > when content starts immediately", () => {
@@ -231,6 +231,23 @@ describe("message-linter discord formatters (formatBlockquotes)", () => {
     const input = "> line 1\n> line 2\n> line 3";
     const output = formatBlockquotes(input);
     expect(output).toBe("> line 1\n> line 2\n> line 3");
+  });
+
+  it("preserves nested blockquotes and Discord multiline quote markers", () => {
+    const input = "> Outer\n>> Inner\n>>\n>>Next\n>>> Multiline";
+    expect(formatBlockquotes(input)).toBe(input);
+  });
+
+  it("preserves quote markers inside fenced code blocks", () => {
+    const fence = "```text\n>\n>literal\n```";
+    const input = `>before\n${fence}\n>after`;
+
+    expect(formatBlockquotes(input)).toBe(`> before\n${fence}\n> after`);
+  });
+
+  it("only formats original line starts after multiline inline code", () => {
+    const input = "`line1\nline2`>literal\n>outside";
+    expect(formatBlockquotes(input)).toBe("`line1\nline2`>literal\n> outside");
   });
 
   it("does not touch > inside regular text", () => {

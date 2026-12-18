@@ -8,7 +8,7 @@ import {
   formatLinks,
   replaceSeparators,
   normalizeMarkdownHeadings,
-  formatBlockquotes,
+  normalizeBlockquoteSpacing,
   stripInlineCodeInMarkdownTables,
   wrapBoldWithBackticks,
 } from "./transforms/discord.js";
@@ -64,7 +64,10 @@ export async function lintMessageContent(
     processed = wrapBoldWithBackticks(processed);
   }
 
-  const codeMask = maskMarkdownCode(processed);
+  // Code's internal line breaks must stay out of the Markdown formatters.
+  const codeMask = maskMarkdownCode(processed, {
+    preserveInlineLineBreaks: false,
+  });
   processed = codeMask.maskedText;
 
   if (discord.links) {
@@ -75,7 +78,7 @@ export async function lintMessageContent(
     processed = replaceSeparators(processed);
   }
   if (cfg.kaomoji) {
-    processed = sanitizeTokens(processed);
+    processed = sanitizeTokens(processed, codeMask.markers);
   }
 
   if (discord.headings) {
@@ -83,7 +86,7 @@ export async function lintMessageContent(
   }
 
   if (discord.blockQuotes) {
-    processed = formatBlockquotes(processed);
+    processed = normalizeBlockquoteSpacing(processed);
   }
 
   return codeMask.restore(processed);

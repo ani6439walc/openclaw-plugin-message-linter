@@ -18,6 +18,14 @@ describe("message-linter markdown masking", () => {
     expect(mask.restore(mask.maskedText)).toBe(input);
   });
 
+  it("keeps the full multiline inline-code marker on the final line", () => {
+    const input = "Use `first\r\nsecond`>literal";
+    const mask = maskMarkdownCode(input);
+
+    expect(mask.maskedText).toBe("Use \r\n\uE000CODE_0\uE001>literal");
+    expect(mask.restore(mask.maskedText)).toBe(input);
+  });
+
   it("masks fenced code blocks including unclosed fences", () => {
     const input = "```ts\nconst x = 1;\n";
     const mask = maskMarkdownCode(input);

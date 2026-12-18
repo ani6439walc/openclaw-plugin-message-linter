@@ -82,7 +82,9 @@ class ZhTwManager {
     >,
   ): Promise<string | undefined> {
     await this.ensure();
-    const codeMask = maskMarkdownCode(text);
+    const codeMask = maskMarkdownCode(text, {
+      preserveInlineLineBreaks: false,
+    });
     const protectedMask = maskProtectedText(codeMask.maskedText);
     const s2tResult = this.converter!.convert(protectedMask.maskedText);
     const issues = scanSpelling(s2tResult, this.spellingRules!);

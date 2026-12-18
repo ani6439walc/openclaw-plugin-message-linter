@@ -81,7 +81,7 @@
               },
               "blockQuotes": {
                 "type": "boolean",
-                "description": "Ensure blockquote lines have a space after > for Discord compatibility",
+                "description": "Add a space after a single >, including blank quote lines, while preserving nested markers and fenced code",
                 "default": true
               },
               "boldInlineCode": {
