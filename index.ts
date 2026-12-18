@@ -1,15 +1,13 @@
-import { definePluginEntry, type OpenClawPluginDefinition } from "./api.js";
+import { definePluginEntry } from "openclaw/plugin-sdk/plugin-entry";
 import { registerMessageLinterPlugin } from "./src/plugin.js";
 
-const plugin: OpenClawPluginDefinition = definePluginEntry({
+export default definePluginEntry({
   id: "message-linter",
   name: "Message Linter",
   description:
     "Normalizes outgoing messages with Discord-oriented Markdown cleanup, kaomoji-safe formatting, and optional Simplified Chinese to Taiwan Traditional Chinese conversion.",
   register: registerMessageLinterPlugin,
 });
-
-export default plugin;
 
 export {
   formatLinks,

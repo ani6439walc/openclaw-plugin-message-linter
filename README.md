@@ -54,7 +54,7 @@ flowchart LR
 
 | Layer                      | Main files                                               | Responsibility                                                                     |
 | -------------------------- | -------------------------------------------------------- | ---------------------------------------------------------------------------------- |
-| Plugin boundary            | `index.ts`, `api.ts`                                     | Define plugin metadata and isolate OpenClaw SDK imports.                           |
+| Plugin boundary            | `index.ts`                                               | Define the plugin with the official OpenClaw SDK entry helper.                     |
 | Registration               | `src/plugin.ts`                                          | Parse plugin configuration and register hooks.                                     |
 | Hook adapters              | `src/hooks.ts`                                           | Validate hook event shapes and delegate message text to the linter.                |
 | Core pipeline              | `src/linter.ts`                                          | Resolve features and orchestrate transforms in a stable order.                     |
@@ -67,12 +67,12 @@ flowchart LR
 
 ### Runtime flow
 
-The plugin registers two hooks:
+The plugin uses `definePluginEntry` from `openclaw/plugin-sdk/plugin-entry` and registers its two hooks with OpenClaw's typed `api.on` when `registrationMode` is `"full"` or omitted. The manifest requests startup activation when the plugin is enabled.
 
-1. `before_tool_call` handles only `message` tool calls where `params.action === "send"` and `params.message` is a string.
-2. `message_sending` handles final outgoing events where `content` is a string.
-3. Both hooks call the same `lintMessageContent()` pipeline.
-4. If normalization changes the text, the hook returns the updated message. Otherwise it returns `undefined`, leaving the original event untouched.
+1. `before_tool_call` handles `message` tool calls where `params.action === "send"` and `params.message` is a string. When the text changes, it returns `{ params }`, preserving the other tool parameters.
+2. `message_sending` handles final outgoing events where `content` is a string. When the text changes, it returns `{ content }` and OpenClaw retains the delivery and routing fields.
+
+Both hooks use the same linter pipeline and return `undefined` when the text is unchanged. The existing `features` settings work with this entry. With `zhtw: false`, sending Han text leaves the dictionary assets unloaded.
 
 ### Linter pipeline
 
@@ -254,7 +254,6 @@ The build always removes `dist/` before running `tsc`. This prevents deleted or 
 ```text
 .
 ├── index.ts                       # Plugin entry and public exports
-├── api.ts                         # OpenClaw SDK boundary and logger
 ├── src/
 │   ├── plugin.ts                  # Configuration and hook registration
 │   ├── hooks.ts                   # OpenClaw hook adapters
@@ -277,12 +276,14 @@ The build always removes `dist/` before running `tsc`. This prevents deleted or 
 5. Run formatting and the full verification set before handoff.
 
 ```bash
-pnpm run format
+pnpm exec prettier --check '**/*.md' '**/*.json' '**/*.ts' '**/*.mjs'
 pnpm run typecheck
-pnpm test
+pnpm run test --maxWorkers=1 --no-file-parallelism
 pnpm run build
 pnpm pack --dry-run
 ```
+
+The full Vitest suite covers 302 tests across 17 files. GitHub Actions runs dependency installation from the lockfile, formatting, type checking, tests, and the build on pull requests to `main` and pushes to `main`.
 
 ### Where to add tests
 
@@ -300,7 +301,6 @@ pnpm pack --dry-run
 
 | Command                  | Description                                        |
 | ------------------------ | -------------------------------------------------- |
-| `pnpm run clean`         | Remove compiled output from `dist/`.               |
 | `pnpm run typecheck`     | Type-check runtime sources without emitting files. |
 | `pnpm test`              | Run the complete Vitest suite.                     |
 | `pnpm run build`         | Clean `dist/`, then compile TypeScript.            |
