@@ -32,6 +32,18 @@ describe("message-linter plugin hooks", () => {
     expect([...hooks.keys()]).toEqual(["before_tool_call", "message_sending"]);
   });
 
+  it("registers both outgoing hooks when registration mode is omitted", () => {
+    const on = vi.fn<OpenClawPluginApi["on"]>();
+    const api = { on, pluginConfig: {} };
+
+    registerMessageLinterPlugin(api as OpenClawPluginApi);
+
+    expect(on.mock.calls.map(([name]) => name)).toEqual([
+      "before_tool_call",
+      "message_sending",
+    ]);
+  });
+
   const nonFullModes = [
     "discovery",
     "tool-discovery",

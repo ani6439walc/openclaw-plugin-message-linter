@@ -3,7 +3,7 @@ import { resolveConfig } from "./config.js";
 import { registerMessageLinterHooks } from "./hooks.js";
 
 export function registerMessageLinterPlugin(api: OpenClawPluginApi): void {
-  if (api.registrationMode !== "full") {
+  if (api.registrationMode !== undefined && api.registrationMode !== "full") {
     return;
   }
 

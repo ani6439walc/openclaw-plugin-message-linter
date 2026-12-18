@@ -67,7 +67,7 @@ flowchart LR
 
 ### Runtime flow
 
-The plugin uses `definePluginEntry` from `openclaw/plugin-sdk/plugin-entry` and registers its two hooks with OpenClaw's typed `api.on` in `full` mode. The manifest requests startup activation when the plugin is enabled.
+The plugin uses `definePluginEntry` from `openclaw/plugin-sdk/plugin-entry` and registers its two hooks with OpenClaw's typed `api.on` when `registrationMode` is `"full"` or omitted. The manifest requests startup activation when the plugin is enabled.
 
 1. `before_tool_call` handles `message` tool calls where `params.action === "send"` and `params.message` is a string. When the text changes, it returns `{ params }`, preserving the other tool parameters.
 2. `message_sending` handles final outgoing events where `content` is a string. When the text changes, it returns `{ content }` and OpenClaw retains the delivery and routing fields.
@@ -283,7 +283,7 @@ pnpm run build
 pnpm pack --dry-run
 ```
 
-The full Vitest suite covers 301 tests across 17 files. GitHub Actions runs dependency installation from the lockfile, formatting, type checking, tests, and the build on pull requests to `main` and pushes to `main`.
+The full Vitest suite covers 302 tests across 17 files. GitHub Actions runs dependency installation from the lockfile, formatting, type checking, tests, and the build on pull requests to `main` and pushes to `main`.
 
 ### Where to add tests
 

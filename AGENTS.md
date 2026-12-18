@@ -81,7 +81,7 @@ pnpm pack --dry-run
 
 ## Runtime Flow
 
-`index.ts` imports `definePluginEntry` directly from `openclaw/plugin-sdk/plugin-entry`. The entry delegates to `registerMessageLinterPlugin()`, which checks `api.registrationMode === "full"` before reading plugin config and registering the two runtime hooks. OpenClaw starts the enabled plugin through `activation.onStartup` in `openclaw.plugin.json`. The manifest's `configSchema` describes the existing user options. This plugin registers hooks through `api.on` and owns no manifest-declared tools or providers.
+`index.ts` imports `definePluginEntry` directly from `openclaw/plugin-sdk/plugin-entry`. The entry delegates to `registerMessageLinterPlugin()`, which reads plugin config and registers the two runtime hooks when `api.registrationMode` is `"full"` or omitted. It returns early for other registration modes. OpenClaw starts the enabled plugin through `activation.onStartup` in `openclaw.plugin.json`. The manifest's `configSchema` describes the existing user options. This plugin registers hooks through `api.on` and owns no manifest-declared tools or providers.
 
 `src/hooks.ts` uses `OpenClawPluginApi` from the same SDK subpath. Each `api.on` hook name determines the SDK event, context, and result types. Use `api.logger.debug?.()` for diagnostic logging.
 
@@ -156,7 +156,7 @@ Keep `openclaw.plugin.json`, README configuration examples, and `DEFAULT_FEATURE
 - For plugin hook behavior, update `src/hooks.test.ts` or `src/plugin.test.ts`.
 - For manifest/schema drift, update `manifest.test.ts` and `src/config.test.ts`.
 
-The full Vitest suite covers 301 tests across 17 files. Run targeted tests during development, then run the full suite before handoff. For SDK boundary changes, load the compiled entry with the pinned OpenClaw loader in isolated state, verify both registered hooks, and exercise their return values.
+The full Vitest suite covers 302 tests across 17 files. Run targeted tests during development, then run the full suite before handoff. For SDK boundary changes, load the compiled entry with the pinned OpenClaw loader in isolated state, verify both registered hooks, and exercise their return values.
 
 ## High-Risk Areas
 
