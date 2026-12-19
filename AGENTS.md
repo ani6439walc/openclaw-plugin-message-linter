@@ -4,7 +4,7 @@
 
 This repository contains `message-linter`, an OpenClaw plugin that normalizes outgoing message text before dispatch.
 
-The plugin is a TypeScript ESM package for OpenClaw `2026.12.12`. It focuses on:
+The plugin is a TypeScript ESM package for OpenClaw `2026.12.15`. It focuses on:
 
 - Discord-oriented Markdown cleanup.
 - Kaomoji-safe backtick/accent handling.
@@ -20,7 +20,7 @@ OpenClaw loads the plugin from `./dist/index.js` as declared in `package.json`.
 - Build uses `tsc` to emit compiled output into a clean `dist/`.
 - Formatting: Prettier.
 - Runtime dependency: `zod`.
-- SDK development and peer dependency: `openclaw@2026.12.12`.
+- SDK development and peer dependency: `openclaw@2026.12.15`.
 
 Do not switch package managers. Use `pnpm` for install, test, build, and formatting tasks.
 
