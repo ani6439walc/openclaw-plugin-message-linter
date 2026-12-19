@@ -22,7 +22,7 @@ Message Linter solves these problems at one boundary: the final outgoing-message
 - **Discord Markdown normalization**
   - Wraps Markdown link destinations in angle brackets to suppress Discord embeds.
   - Normalizes deep heading levels, standalone separators, blockquote spacing, Markdown tables, and mixed bold/code syntax.
-  - Adds a space after a bare `>` on blank quote lines. Preserves nested `>>`, Discord's multiline `>>>`, and markers inside fenced code.
+  - Removes empty quote lines at the end of a quote block. When a quote continues, it uses a space and a zero-width space after `>` so the marker survives trimming when the whole line ends a Discord chunk. Preserves standalone greater-than signs, nested `>>`, Discord's multiline `>>>`, and markers inside code.
 - **Kaomoji-safe formatting**
   - Sanitizes backtick-like characters inside likely kaomoji tokens.
   - Preserves genuine inline code and fenced code blocks.
@@ -87,7 +87,7 @@ Both hooks use the same linter pipeline and return `undefined` when the text is 
 7. Replace standalone separators.
 8. Sanitize kaomoji tokens.
 9. Normalize Markdown headings.
-10. Normalize blockquote spacing.
+10. Normalize blockquote spacing and remove trailing empty quote lines.
 11. Restore masked Markdown code regions.
 
 The ordering is part of the behavior. ZH-TW performs its own URL/email protection before the outer Markdown mask, while the outer mask prevents Discord and kaomoji transforms from rewriting code spans or fenced code blocks.
@@ -283,7 +283,7 @@ pnpm run build
 pnpm pack --dry-run
 ```
 
-The full Vitest suite covers 302 tests across 17 files. GitHub Actions runs dependency installation from the lockfile, formatting, type checking, tests, and the build on pull requests to `main` and pushes to `main`.
+The full Vitest suite covers 315 tests across 17 files. GitHub Actions runs dependency installation from the lockfile, formatting, type checking, tests, and the build on pull requests to `main` and pushes to `main`.
 
 ### Where to add tests
 

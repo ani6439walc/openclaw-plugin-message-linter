@@ -195,11 +195,36 @@ export function wrapBoldWithBackticks(text: string): string {
   );
 }
 
+const BLOCKQUOTE_LINES_RE = /^>.*(?:(?:\r\n|[\r\n\u2028\u2029])>.*)*/gm;
+const EMPTY_BLOCKQUOTE_LINE_RE = /^>[ \t]*(?:\u200B[ \t]*)?$/;
+
 export function normalizeBlockquoteSpacing(text: string): string {
-  return text.replace(/^>(?![> \t])/gm, "> ");
+  return text.replace(BLOCKQUOTE_LINES_RE, (block) => {
+    // Keep the original line endings between retained quote lines.
+    const lines = block.split(/(\r\n|[\r\n\u2028\u2029])/);
+    let lastContentLine = lines.length - 1;
+    while (
+      lastContentLine >= 0 &&
+      EMPTY_BLOCKQUOTE_LINE_RE.test(lines[lastContentLine])
+    ) {
+      lastContentLine -= 2;
+    }
+
+    // Without a preceding quote line, the greater-than signs may be literal.
+    if (lastContentLine < 0) return block;
+
+    return lines
+      .slice(0, lastContentLine + 1)
+      .map((line) => {
+        // A continuation may become the last line of a later Discord chunk.
+        if (EMPTY_BLOCKQUOTE_LINE_RE.test(line)) return "> \u200B";
+        return line.replace(/^>(?![> \t])/, "> ");
+      })
+      .join("");
+  });
 }
 
 export function formatBlockquotes(text: string): string {
-  const codeMask = maskMarkdownCode(text);
+  const codeMask = maskMarkdownCode(text, { preserveInlineLineBreaks: false });
   return codeMask.restore(normalizeBlockquoteSpacing(codeMask.maskedText));
 }

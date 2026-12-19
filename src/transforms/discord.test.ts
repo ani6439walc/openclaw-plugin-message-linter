@@ -215,10 +215,48 @@ describe("message-linter discord formatters (normalizeMarkdownHeadings)", () => 
 });
 
 describe("message-linter discord formatters (formatBlockquotes)", () => {
-  it("adds space after bare > on empty continuation lines", () => {
+  it("keeps bare > valid on empty continuation lines", () => {
     const input = "> Hi\n>\n> Next";
     const output = formatBlockquotes(input);
-    expect(output).toBe("> Hi\n> \n> Next");
+    expect(output).toBe("> Hi\n> \u200B\n> Next");
+  });
+
+  it.each([
+    [
+      "at EOF",
+      "> 4 Clusters · 5 Instances · 8 Databases\n>",
+      "> 4 Clusters · 5 Instances · 8 Databases",
+    ],
+    ["with trailing spaces", "> Quote\n>   ", "> Quote"],
+    ["across consecutive empty lines", ">Quote\n>\n> \t\n>", "> Quote"],
+    [
+      "before prose",
+      "> Quote\n>\n\nNext paragraph\n> New quote",
+      "> Quote\n\nNext paragraph\n> New quote",
+    ],
+    ["with CRLF and a final newline", "> Quote\r\n>\r\n> \r\n", "> Quote\r\n"],
+  ])("removes trailing empty quote lines %s", (_, input, expected) => {
+    expect(formatBlockquotes(input)).toBe(expected);
+  });
+
+  it("keeps consecutive empty lines inside a quote", () => {
+    expect(formatBlockquotes("> Hi\n>\n>   \n> Next")).toBe(
+      "> Hi\n> \u200B\n> \u200B\n> Next",
+    );
+  });
+
+  it.each([">", "Plain text\n>   "])(
+    "leaves an isolated greater-than sign untouched in %j",
+    (input) => {
+      expect(formatBlockquotes(input)).toBe(input);
+    },
+  );
+
+  it("keeps a quoted multiline inline code span before a trailing marker", () => {
+    const code = "`first\n> code\n>   \nlast`";
+    expect(formatBlockquotes(`> Before\n>${code}\n>`)).toBe(
+      `> Before\n> ${code}`,
+    );
   });
 
   it("adds space after > when content starts immediately", () => {

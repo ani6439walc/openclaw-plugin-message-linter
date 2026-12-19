@@ -521,7 +521,16 @@ describe("message-linter feature toggles", () => {
   it("fixes blockquote continuation lines for Discord", async () => {
     const input = "> Hi\n>\n> Next";
     const output = await lintMessageContent(input, async (text) => text);
-    expect(output).toBe("> Hi\n> \n> Next");
+    expect(output).toBe("> Hi\n> \u200B\n> Next");
+  });
+
+  it("keeps quote continuations valid when a later chunk ends there", async () => {
+    const output = await lintMessageContent("> Before\n>\n> After");
+    const firstChunk = output.split("\n").slice(0, 2).join("\n").trimEnd();
+
+    expect(firstChunk).toBe("> Before\n> \u200B");
+    expect(await lintMessageContent(firstChunk)).toBe("> Before");
+    expect(await lintMessageContent(output)).toBe(output);
   });
 
   it("preserves nested quotes and fenced code while formatting blockquotes", async () => {
@@ -533,12 +542,26 @@ describe("message-linter feature toggles", () => {
     );
   });
 
+  it("removes empty quote lines outside a fence and preserves them inside", async () => {
+    const fence = "```text\n> code\n>   \n```";
+    expect(await lintMessageContent(`> Quote\n>\n${fence}`)).toBe(
+      `> Quote\n${fence}`,
+    );
+  });
+
+  it("preserves empty quote lines inside multiline inline code", async () => {
+    const code = "`first\n> code\n>\nlast`";
+    expect(await lintMessageContent(`> Before\n>${code}\n>   `)).toBe(
+      `> Before\n> ${code}`,
+    );
+  });
+
   it("formats blank quote lines between unmatched backticks around a fence", async () => {
     const fence = "```text\n>\n```";
     const input = `Before \`\n${fence}\n> Hi\n>\n> Next\nAfter \``;
 
     expect(await lintMessageContent(input)).toBe(
-      `Before \`\n${fence}\n> Hi\n> \n> Next\nAfter \``,
+      `Before \`\n${fence}\n> Hi\n> \u200B\n> Next\nAfter \``,
     );
   });
 
@@ -550,10 +573,10 @@ describe("message-linter feature toggles", () => {
   });
 
   it("does not fix blockquotes when blockQuotes feature is disabled", async () => {
-    const input = "> line 1\n>\n> line 2";
+    const input = "> line 1\n>\n> line 2\n>";
     const output = await lintMessageContent(input, async (text) => text, {
       discord: { blockQuotes: false },
     });
-    expect(output).toBe("> line 1\n>\n> line 2");
+    expect(output).toBe("> line 1\n>\n> line 2\n>");
   });
 });

@@ -112,6 +112,19 @@ describe("message-linter hook handlers", () => {
     });
   });
 
+  it("removes a trailing empty quote line during message_sending", async () => {
+    const handlers = createHookHandlers();
+
+    const result = await handlers.onMessageSending(
+      { to: "123", content: "> 4 Clusters · 5 Instances · 8 Databases\n>" },
+      { channelId: "discord", sessionKey: "session-a" },
+    );
+
+    expect(result).toEqual({
+      content: "> 4 Clusters · 5 Instances · 8 Databases",
+    });
+  });
+
   it("returns undefined when message_sending content is unchanged", async () => {
     const handlers = createHookHandlers();
 

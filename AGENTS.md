@@ -102,7 +102,7 @@ pnpm pack --dry-run
 7. Replace separators.
 8. Sanitize kaomoji tokens.
 9. Normalize Markdown headings.
-10. Add a space after a single `>`, including bare quote continuation lines. Preserve `>>`, Discord's `>>>`, and fenced code.
+10. Normalize spacing after a single `>`. Use `> \u200B` for empty quote continuation lines so downstream chunk trimming preserves the marker. Remove empty quote lines at the end of a quote block. Preserve standalone greater-than signs, `>>`, Discord's `>>>`, and masked code.
 11. Restore masked Markdown code regions.
 
 Preserve this ordering unless tests and source reasoning prove a different order is safe. The Markdown masking step is intentionally central and prevents transforms from rewriting code spans/fences.
@@ -156,7 +156,7 @@ Keep `openclaw.plugin.json`, README configuration examples, and `DEFAULT_FEATURE
 - For plugin hook behavior, update `src/hooks.test.ts` or `src/plugin.test.ts`.
 - For manifest/schema drift, update `manifest.test.ts` and `src/config.test.ts`.
 
-The full Vitest suite covers 302 tests across 17 files. Run targeted tests during development, then run the full suite before handoff. For SDK boundary changes, load the compiled entry with the pinned OpenClaw loader in isolated state, verify both registered hooks, and exercise their return values.
+The full Vitest suite covers 315 tests across 17 files. Run targeted tests during development, then run the full suite before handoff. For SDK boundary changes, load the compiled entry with the pinned OpenClaw loader in isolated state, verify both registered hooks, and exercise their return values.
 
 ## High-Risk Areas
 
