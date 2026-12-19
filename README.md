@@ -154,7 +154,7 @@ In short: this package keeps the automatic normalization subset and leaves subje
 
 ## Installation and Setup
 
-This repository targets OpenClaw `2026.12.12`. Use `pnpm@12.15.0` to install and build a local checkout. The package entry is `./dist/index.js`.
+This repository targets OpenClaw `2026.12.15`. Use `pnpm@12.15.0` to install and build a local checkout. The package entry is `./dist/index.js`.
 
 ### Install from a local checkout
 
