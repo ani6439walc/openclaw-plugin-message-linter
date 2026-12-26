@@ -154,7 +154,7 @@ In short: this package keeps the automatic normalization subset and leaves subje
 
 ## Installation and Setup
 
-This repository targets OpenClaw `2026.12.18`. Use `pnpm@12.15.0` to install and build a local checkout. The package entry is `./dist/index.js`.
+This repository targets the [OpenClaw `2026.12.21` SDK](https://github.com/openclaw/openclaw/tree/65b513ad40242d1357f02104f3d2a30d1681f6d6/src/plugin-sdk). For Discord Markdown cleanup and kaomoji protection, keep `zhtw: false`. The dictionary and rule assets retain their existing pins in this release. Use `pnpm@12.15.0` to install and build a local checkout. The package entry is `./dist/index.js`.
 
 ### Install from a local checkout
 
